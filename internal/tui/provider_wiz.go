@@ -247,7 +247,7 @@ func (m *model) renderProviderWizPanel() string {
 	}
 	box := lipgloss.JoinVertical(lipgloss.Left, rows...)
 	return lipgloss.NewStyle().
-		Width(m.width - 2).
+		Width(m.width-2).
 		Border(lipgloss.NormalBorder()).
 		Padding(1, 2).
 		Render(box)

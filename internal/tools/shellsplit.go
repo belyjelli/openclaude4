@@ -134,4 +134,3 @@ func ghArgsHaveSuspiciousRepoOrURL(args []string) bool {
 	}
 	return false
 }
-

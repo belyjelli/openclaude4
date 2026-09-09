@@ -132,7 +132,11 @@ func bindChatRequestSession(req *openclaudev4.ChatRequest, dir string, streamID 
 	}
 
 	if *store != nil {
-		_ = (*store).Save(session.RepairTranscript(*messages), wdSave)
+		// Flush the outgoing session before rebinding: dropping this error would
+		// silently discard the transcript the client is switching away from.
+		if err := (*store).Save(session.RepairTranscript(*messages), wdSave); err != nil {
+			return fmt.Errorf("session save %q: %w", (*store).ID, err)
+		}
 	}
 
 	*store = &session.Store{Dir: dir, ID: target}

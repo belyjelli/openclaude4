@@ -115,7 +115,7 @@ func handleSlashLine(line string, st chatState, out io.Writer) error {
 	case "clear":
 		*st.messages = nil
 		if st.persist != nil {
-			_ = st.persist.Save()
+			st.persist.SaveOrWarn(out)
 		}
 		_, _ = fmt.Fprintln(out, "(conversation cleared)")
 	case "compact":
@@ -128,7 +128,7 @@ func handleSlashLine(line string, st chatState, out io.Writer) error {
 		}
 		*st.messages = next
 		if st.persist != nil {
-			_ = st.persist.Save()
+			st.persist.SaveOrWarn(out)
 		}
 		_, _ = fmt.Fprintf(out, "(compacted: kept system + last %d messages; older turns dropped)\n", keep)
 	case "session":

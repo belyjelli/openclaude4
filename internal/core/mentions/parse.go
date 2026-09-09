@@ -8,11 +8,11 @@ import (
 
 // FileSpec is one @-file mention after parsing #L line suffixes.
 type FileSpec struct {
-	Path       string
-	LineStart  int // 1-based; 0 = whole file
-	LineEnd    int // 1-based inclusive; 0 with LineStart>0 means single line
-	RawToken   string // original @-token (for dedup/debug), may be empty
-	WasQuoted  bool
+	Path      string
+	LineStart int    // 1-based; 0 = whole file
+	LineEnd   int    // 1-based inclusive; 0 with LineStart>0 means single line
+	RawToken  string // original @-token (for dedup/debug), may be empty
+	WasQuoted bool
 }
 
 // MCPResourceSpec is a v3-style @server:resourceURI mention (first segment is server name).
@@ -85,7 +85,6 @@ func ParseAtMentionedFileLines(mention string) (path string, lineStart, lineEnd 
 	}
 	return path, lineStart, lineEnd
 }
-
 
 // ExtractFileSpecs returns file @-mentions excluding MCP, @mcp:, and deferred @agent forms.
 func ExtractFileSpecs(content string) []FileSpec {

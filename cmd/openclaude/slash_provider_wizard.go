@@ -8,8 +8,8 @@ import (
 
 	"github.com/gitlawb/openclaude4/internal/config"
 	"github.com/gitlawb/openclaude4/internal/core"
-	"github.com/gitlawb/openclaude4/internal/providerwizard"
 	"github.com/gitlawb/openclaude4/internal/providers"
+	"github.com/gitlawb/openclaude4/internal/providerwizard"
 )
 
 func handleProviderWizard(st chatState, out io.Writer) error {

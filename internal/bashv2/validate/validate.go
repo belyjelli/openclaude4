@@ -9,8 +9,8 @@ import (
 )
 
 var (
-	rxSudo          = regexp.MustCompile(`(?i)\bsudo\b`)
-	rxPipeToShell   = regexp.MustCompile(`\|\s*(/usr/bin/env\s+)?(ba)?sh\b`)
+	rxSudo        = regexp.MustCompile(`(?i)\bsudo\b`)
+	rxPipeToShell = regexp.MustCompile(`\|\s*(/usr/bin/env\s+)?(ba)?sh\b`)
 )
 
 // Verdict is the outcome of one validator on one unit.
@@ -44,7 +44,7 @@ func Chain(vs []Validator, units []string) (Verdict, string, string) {
 
 type blockedSubstrings struct{}
 
-func (blockedSubstrings) ID() string     { return "blocked_substrings" }
+func (blockedSubstrings) ID() string   { return "blocked_substrings" }
 func (blockedSubstrings) Version() int { return 1 }
 
 var blocked = []string{
@@ -76,7 +76,7 @@ func (blockedSubstrings) Check(unit string) (Verdict, string) {
 
 type posixSyntax struct{}
 
-func (posixSyntax) ID() string     { return "posix_syntax" }
+func (posixSyntax) ID() string   { return "posix_syntax" }
 func (posixSyntax) Version() int { return 1 }
 
 // Check uses a POSIX shell parse when possible; extensions fail closed (conservative).
@@ -96,8 +96,8 @@ func (posixSyntax) Check(unit string) (Verdict, string) {
 
 type noSudo struct{}
 
-func (noSudo) ID() string     { return "no_sudo" }
-func (noSudo) Version() int   { return 1 }
+func (noSudo) ID() string   { return "no_sudo" }
+func (noSudo) Version() int { return 1 }
 func (noSudo) Check(unit string) (Verdict, string) {
 	if rxSudo.MatchString(strings.ToLower(unit)) {
 		return Fail, "sudo is not allowed"
@@ -107,7 +107,7 @@ func (noSudo) Check(unit string) (Verdict, string) {
 
 type suspiciousEnv struct{}
 
-func (suspiciousEnv) ID() string     { return "suspicious_env" }
+func (suspiciousEnv) ID() string   { return "suspicious_env" }
 func (suspiciousEnv) Version() int { return 1 }
 
 func (suspiciousEnv) Check(unit string) (Verdict, string) {
@@ -123,7 +123,7 @@ func (suspiciousEnv) Check(unit string) (Verdict, string) {
 
 type curlPipeShell struct{}
 
-func (curlPipeShell) ID() string     { return "curl_pipe_shell" }
+func (curlPipeShell) ID() string   { return "curl_pipe_shell" }
 func (curlPipeShell) Version() int { return 1 }
 
 // Check rejects piping curl/wget into a shell (common remote-code pattern).
@@ -140,7 +140,7 @@ func (curlPipeShell) Check(unit string) (Verdict, string) {
 
 type noChrootNsenter struct{}
 
-func (noChrootNsenter) ID() string     { return "no_chroot_nsenter" }
+func (noChrootNsenter) ID() string   { return "no_chroot_nsenter" }
 func (noChrootNsenter) Version() int { return 1 }
 
 func (noChrootNsenter) Check(unit string) (Verdict, string) {

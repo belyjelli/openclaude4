@@ -7,10 +7,10 @@ This document summarizes how the Go CLI limits filesystem and shell access today
 File tools (`FileRead`, `FileWrite`, `FileEdit`) and directory-scoped tools (`Grep` search path, `Glob` root) resolve paths against a **workspace root**: the process working directory at startup, unless overridden via context (tests use an explicit root).
 
 - Relative paths are interpreted under that root.
-- Absolute paths are allowed only if they still lie **inside** the same root after `filepath.Clean`; otherwise the call fails with an error that mentions escaping the workspace.
-- Logic lives in `internal/tools/paths.go` (`resolveUnderWorkdir`). Regression tests are in `internal/tools/workspace_boundary_test.go`.
+- Absolute paths are allowed only if they still lie **inside** the same root after resolution; otherwise the call fails with an error that mentions escaping the workspace.
+- Logic lives in `internal/fsguard` (`ResolveRoot` / `ResolveUnder`), reached through `internal/tools/paths.go` (`resolveUnderWorkdir`). Regression tests are in `internal/tools/workspace_boundary_test.go` and `internal/tools/symlink_boundary_test.go`.
 
-**Symlinks:** resolution does **not** use `filepath.EvalSymlinks`. A symlink *inside* the workspace can still point **outside** it; the kernel does not walk that link when checking the prefix, so reads/writes may follow the link to an unintended location. Treat untrusted symlinks in the workspace as out of scope for the simple prefix check, or extend the resolver with evaluated paths if you need stronger guarantees.
+**Symlinks:** both the root and the target are passed through `filepath.EvalSymlinks` before the containment check, so a symlink *inside* the workspace that points **outside** it is rejected for reads and writes. Components that do not exist yet (a file being created) are kept literal and re-checked, and `FileWrite` / `FileEdit` open with `O_NOFOLLOW`, so a **dangling** symlink pointing outside the workspace is refused rather than followed. The same resolution guards the `cwd` argument of `Bash` (`internal/bashv2`) and the client-supplied `working_directory` on the gRPC API.
 
 ## Dangerous tools
 
@@ -22,7 +22,9 @@ File tools (`FileRead`, `FileWrite`, `FileEdit`) and directory-scoped tools (`Gr
 
 Shell commands run with a **timeout** and workspace-oriented working directory; they are still **full shell** invocations—users should not auto-approve in untrusted environments.
 
-**Bash timeouts (`internal/tools/bash.go`):** default **120 seconds** per invocation; the model may pass `timeout_seconds` (capped at **600**). The timer is a `context.WithTimeout` around `sandbox.RunShell` (see `internal/sandbox/sandbox.go`). There is **no** extra OpenClaude rate limit on how often `Bash` may run; only the per-call timeout and the agent iteration cap below apply.
+**Bash timeouts (`internal/tools/bash.go`):** default **120 seconds** per invocation; the model may pass `timeout_seconds` (capped by `bashv2.maxTimeoutSeconds`, **600** by default). The timer is a `context.WithTimeout` inside `bashv2.Session.Execute`. There is **no** extra OpenClaude rate limit on how often `Bash` may run; only the per-call timeout and the agent iteration cap below apply.
+
+**Skill shell snippets:** the ``` ```! ``` blocks and ``` !`cmd` ``` spans in a `SKILL.md` body run through the **same** `bashv2` gate as the `Bash` tool (validation chain, workspace confinement, timeout, permission policy). A snippet whose gate outcome is *ask* is refused rather than run, because the slash-command expansion path has no permission prompt. Note that skill arguments are substituted **before** the snippet runs, so a skill that interpolates `$ARGUMENTS` into a shell span passes user text to the shell.
 
 **MCP tools** (from `mcp.servers` in config) run inside **separate child processes** you configure. They are **not** sandboxed by OpenClaude’s workspace rules unless the server enforces that. With `approval: ask` (default), each MCP tool invocation uses the same confirmation path as other dangerous tools; `always` / `never` skip that prompt—only use those for servers you trust.
 
@@ -47,7 +49,7 @@ Implemented in `internal/tools/web_fetch.go`:
 - **HTTP client timeout:** **20 seconds** per request (including redirects).
 - **Redirects:** at most **5**; each redirect target is validated the same way as the original URL.
 - **Allowed URLs:** **http** and **https** only; URLs with embedded **userinfo** (credentials) are rejected.
-- **SSRF mitigation:** **localhost** hostnames and **loopback / private / link-local** IP addresses are rejected, including when returned from **DNS** resolution for a hostname (if any resolved address is disallowed, the fetch fails). This reduces casual misuse but is **not** a complete SSRF barrier (DNS rebinding, exotic encodings, and future address semantics may still warrant caution).
+- **SSRF mitigation:** **localhost** hostnames and **loopback / private / link-local / unspecified / multicast / CGNAT (100.64.0.0/10)** IP addresses are rejected, along with the `169.254.169.254` metadata address — both at URL-validation time (including for every address a hostname resolves to) and again in the transport's `Dialer.Control` hook, which runs after DNS resolution and immediately before connect. The second check is what closes **DNS rebinding**: a host that answers with a public address for the validation lookup and a private one for the dial fails at connect. Exotic encodings and future address semantics may still warrant caution.
 - **Response body read cap:** **2 MiB** (`io.LimitReader`); larger bodies return an error.
 - **Text extraction:** **HTML** (and XHTML content types, or HTML-like sniff) is parsed with `golang.org/x/net/html` and reduced to plain text (script/style/svg/template subtrees skipped). Non-HTML bodies must be **valid UTF-8** (JSON, plain text, etc.).
 - **Output cap:** extracted text is truncated to **`max_chars`** (default **80000**, maximum **200000**) with a trailing notice.
@@ -88,6 +90,17 @@ When the main agent hits its iteration cap:
 ### MCP tool calls
 
 MCP tools use `session.CallTool(ctx, …)` with the same chat `context` (`internal/mcpclient/manager.go`). OpenClaude does **not** set a separate timeout or rate limit for MCP beyond that context and whatever the MCP SDK/server does.
+
+## gRPC API (`openclaude serve`)
+
+The server executes `Bash` and the file tools with the **privileges of the server process**, so reaching the port is equivalent to a shell on that host.
+
+- **Listen address** defaults to **`127.0.0.1:50051`** (loopback only). `--listen` / `OPENCLAUDE_GRPC_ADDR` override it.
+- **Authentication:** set **`OPENCLAUDE_GRPC_TOKEN`** and have clients send `authorization: Bearer <token>` metadata on every call. The check is constant-time and applies to unary and streaming methods (`internal/grpc/auth.go`).
+- Binding a **non-loopback** address with **no token** is **refused** at startup; `--insecure-no-auth` overrides that for a deliberately isolated network.
+- **Transport is plaintext.** There is no built-in TLS: for anything beyond loopback, front it with a TLS-terminating proxy or an SSH tunnel. A bearer token on a plaintext link is readable by anyone on the path.
+- **`ChatRequest.working_directory`** is client-supplied and is confined under the server's workspace root (its process working directory) using the same symlink-resolving check as the file tools. A request naming a path outside that root fails with `InvalidArgument`.
+- **`OPENCLAUDE_AUTO_APPROVE_TOOLS`** disables every permission prompt for the whole server. Do not combine it with a reachable listen address.
 
 ## On-disk sessions
 

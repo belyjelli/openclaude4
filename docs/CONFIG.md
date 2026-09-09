@@ -208,7 +208,8 @@ Headless **`openclaude.v4.AgentService`** (see [`internal/grpc/README.md`](../in
 | Mechanism | Purpose |
 |-----------|---------|
 | **`openclaude serve`** | Start the gRPC server after the same config validation as chat. |
-| **`OPENCLAUDE_GRPC_ADDR`** | Listen address if `--listen` is not set (default `:50051`). |
+| **`OPENCLAUDE_GRPC_ADDR`** | Listen address if `--listen` is not set (default `127.0.0.1:50051`, loopback only). |
+| **`OPENCLAUDE_GRPC_TOKEN`** | Shared secret required on every gRPC call as `authorization: Bearer <token>`. Required to bind a non-loopback address (or pass `--insecure-no-auth`). |
 | **`--listen`** | Overrides `OPENCLAUDE_GRPC_ADDR`. |
 
 Session persistence for gRPC uses the same **`session.*` / `OPENCLAUDE_NO_SESSION`** rules as the REPL. Clients set **`ChatRequest.session_id`** to load/save a named session; see the proto and gRPC README.

@@ -8,16 +8,9 @@ import (
 
 	"github.com/gitlawb/openclaude4/internal/core"
 	"github.com/gitlawb/openclaude4/internal/hooks"
-	"github.com/gitlawb/openclaude4/internal/sandbox"
 	"github.com/gitlawb/openclaude4/internal/skills"
 	sdk "github.com/sashabaranov/go-openai"
 )
-
-type sandboxShellRunner struct{}
-
-func (sandboxShellRunner) RunShell(ctx context.Context, command, cwd string) (string, error) {
-	return sandbox.RunShell(ctx, command, cwd)
-}
 
 // handleUserSkillSlash runs v3-style /skill invocation: expand body, optional fork, or SlashSubmitUser for inline.
 func handleUserSkillSlash(ctx context.Context, line string, fields []string, e skills.Entry, st chatState, out io.Writer) error {
@@ -33,7 +26,7 @@ func handleUserSkillSlash(ctx context.Context, line string, fields []string, e s
 	if st.persist != nil {
 		sid = st.persist.store.ID
 	}
-	var runner skills.PromptShellRunner = sandboxShellRunner{}
+	var runner skills.PromptShellRunner = bashV2SkillShell{}
 	expanded, err := skills.FullExpand(ctx, e, rawTail, sid, runner)
 	if err != nil {
 		return err
@@ -65,7 +58,7 @@ func handleUserSkillSlash(ctx context.Context, line string, fields []string, e s
 				},
 			)
 			if st.persist != nil {
-				_ = st.persist.Save()
+				st.persist.SaveOrWarn(out)
 			}
 		}
 		return nil

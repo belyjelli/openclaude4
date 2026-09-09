@@ -15,11 +15,11 @@ const fileFormatVersion = 1
 
 // FileV1 is the on-disk JSON shape for a saved session.
 type FileV1 struct {
-	Version   int                            `json:"version"`
-	ID        string                         `json:"id"`
-	UpdatedAt time.Time                      `json:"updated_at"`
-	WorkDir   string                         `json:"work_dir,omitempty"`
-	Messages  []sdk.ChatCompletionMessage    `json:"messages"`
+	Version   int                         `json:"version"`
+	ID        string                      `json:"id"`
+	UpdatedAt time.Time                   `json:"updated_at"`
+	WorkDir   string                      `json:"work_dir,omitempty"`
+	Messages  []sdk.ChatCompletionMessage `json:"messages"`
 }
 
 // ErrUnsupportedVersion is returned when the file version is not 1.

@@ -27,8 +27,8 @@ import (
 	"github.com/gitlawb/openclaude4/internal/session"
 	"github.com/gitlawb/openclaude4/internal/skills"
 	"github.com/gitlawb/openclaude4/internal/startupbanner"
-	"github.com/gitlawb/openclaude4/internal/tools"
 	"github.com/gitlawb/openclaude4/internal/toolpolicy"
+	"github.com/gitlawb/openclaude4/internal/tools"
 	"github.com/gitlawb/openclaude4/internal/tui"
 	sdk "github.com/sashabaranov/go-openai"
 	"github.com/spf13/cobra"
@@ -137,7 +137,7 @@ func runChat(cmd *cobra.Command, _ []string) error {
 	}
 	defer func() {
 		if persist != nil {
-			_ = persist.Save()
+			persist.SaveOrWarn(os.Stderr)
 		}
 	}()
 	if persist != nil && !printMode {
@@ -584,6 +584,31 @@ type chatPersist struct {
 	wd       string
 	store    *session.Store
 	messages *[]sdk.ChatCompletionMessage
+	// lastSaveWarn suppresses repeating an identical save failure every turn.
+	lastSaveWarn string
+}
+
+// SaveOrWarn persists the transcript and reports a failure to w. A failed save
+// means the session on disk is behind what the user sees on screen, so it must
+// not be swallowed; an identical failure is reported once until it changes or
+// a save succeeds.
+func (p *chatPersist) SaveOrWarn(w io.Writer) {
+	if p == nil {
+		return
+	}
+	err := p.Save()
+	if err == nil {
+		p.lastSaveWarn = ""
+		return
+	}
+	if msg := err.Error(); msg != p.lastSaveWarn {
+		p.lastSaveWarn = msg
+		id := ""
+		if p.store != nil {
+			id = " " + p.store.ID
+		}
+		_, _ = fmt.Fprintf(w, "warning: could not save session%s: %v\n", id, err)
+	}
 }
 
 func (p *chatPersist) Save() error {

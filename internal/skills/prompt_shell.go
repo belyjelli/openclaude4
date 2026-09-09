@@ -6,7 +6,10 @@ import (
 	"strings"
 )
 
-// PromptShellRunner runs one shell command (e.g. sandbox.RunShell) for SKILL.md embedded shell.
+// PromptShellRunner runs one shell command for SKILL.md embedded shell. The
+// implementation is expected to gate the command (see bashV2SkillShell): a
+// SKILL.md may come from outside the workspace and its snippets are expanded
+// with user-supplied arguments already substituted in.
 type PromptShellRunner interface {
 	RunShell(ctx context.Context, command, cwd string) (stdout string, err error)
 }

@@ -4,3 +4,8 @@
 /bin/
 /occli
 /.openclaude/tmp
+# go.sum must be committed: without it `go build ./...` fails on a clean
+# checkout and CI cannot resolve dependencies. This negation overrides a
+# global core.excludesFile rule that ignores go.sum (a repo .gitignore takes
+# precedence over the global one).
+!go.sum

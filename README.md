@@ -4,7 +4,7 @@ Greenfield rewrite of [OpenClaude](https://github.com/Gitlawb/openclaude) (v3 li
 
 ## Build (Go)
 
-Requires Go 1.22+ (see `go.mod`).
+Requires the Go version in `go.mod` (currently 1.26.1).
 
 ```bash
 go build -ldflags "-X main.version=0.1.0 -X main.commit=$(git rev-parse --short HEAD 2>/dev/null || echo dev)" -o openclaude ./cmd/openclaude
@@ -46,7 +46,7 @@ Or keep `provider: openai` and set `OPENAI_BASE_URL=https://openrouter.ai/api/v1
 
 **CLI:** `./openclaude version`, `./openclaude doctor`, **`./openclaude mcp list`** / **`mcp doctor`** / **`mcp add`**, **`./openclaude serve`** (gRPC `openclaude.v4.AgentService`; see [internal/grpc/README.md](./internal/grpc/README.md)), `./openclaude --help`  
 **Flags:** `--config`, `--provider`, `--model`, `--base-url`, `--print` / `-p` (one-shot script/CI; final reply on stdout), `--tui`, `--session`, `--resume`, `--list-sessions`, `--no-session`  
-**Serve:** `--listen` or **`OPENCLAUDE_GRPC_ADDR`** (default `:50051`)  
+**Serve:** `--listen` or **`OPENCLAUDE_GRPC_ADDR`** (default `127.0.0.1:50051`, loopback only). The server runs Bash and the file tools with its own privileges, so a non-loopback address requires **`OPENCLAUDE_GRPC_TOKEN`** (clients send `authorization: Bearer <token>`) or the explicit `--insecure-no-auth` escape hatch.  
 **In-session:** `/help`, `/doctor`, `/model`, `/provider` (incl. wizard + provider switch), `/mcp` (list, config, doctor, add hint), `/session`, `/resume`, `/btw`, `/context`, `/copy`, `/theme` (TUI), `/skills` and `/<skill>`, `/compact`, `/clear`, `/exit` — see [docs/SLASH_COMMANDS.md](./docs/SLASH_COMMANDS.md)  
 **TUI:** `./openclaude --tui` or `OPENCLAUDE_TUI=1` — full-screen Bubble Tea UI (streaming transcript with optional markdown highlighting, tool call/result blocks, permission prompts). Kernel uses [`OnEvent`](./internal/core/event.go) only; model text is not duplicated to stdout.
 

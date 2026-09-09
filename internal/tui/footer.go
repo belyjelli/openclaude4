@@ -166,4 +166,3 @@ func truncateVisual(s string, maxCells int) string {
 	}
 	return s + "…"
 }
-

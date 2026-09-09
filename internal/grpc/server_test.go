@@ -319,8 +319,8 @@ func TestChat_multimodalImageURL(t *testing.T) {
 	imgURL := "https://example.com/vision.png"
 	if err := stream.Send(&openclaudev4.ClientMessage{Payload: &openclaudev4.ClientMessage_ChatRequest{
 		ChatRequest: &openclaudev4.ChatRequest{
-			UserText:  "",
-			ImageUrl:  []string{imgURL},
+			UserText: "",
+			ImageUrl: []string{imgURL},
 		},
 	}}); err != nil {
 		t.Fatal(err)

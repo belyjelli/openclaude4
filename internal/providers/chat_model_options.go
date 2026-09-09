@@ -262,7 +262,7 @@ func FetchGeminiGenerateContentModels(ctx context.Context, apiKey string) ([]str
 	}
 	var parsed struct {
 		Models []struct {
-			Name                         string   `json:"name"`
+			Name                       string   `json:"name"`
 			SupportedGenerationMethods []string `json:"supportedGenerationMethods"`
 		} `json:"models"`
 	}

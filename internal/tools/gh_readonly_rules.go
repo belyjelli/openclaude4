@@ -103,7 +103,7 @@ var ghReadOnlySubcommands = map[string]map[string]ghFlagKind{
 			"--sort": ghFlagString,
 		},
 	),
-	"search repos": ghSearchReposFlags(),
+	"search repos":  ghSearchReposFlags(),
 	"search issues": ghSearchIssuesFlags(),
 	"search prs":    ghSearchPRsFlags(),
 	"search commits": joinGhFlags(

@@ -13,21 +13,21 @@ import (
 type PrReviewState string
 
 const (
-	PrApproved          PrReviewState = "approved"
-	PrPending           PrReviewState = "pending"
-	PrChangesRequested  PrReviewState = "changes_requested"
-	PrDraft             PrReviewState = "draft"
-	PrMerged            PrReviewState = "merged"
-	PrClosed            PrReviewState = "closed"
+	PrApproved         PrReviewState = "approved"
+	PrPending          PrReviewState = "pending"
+	PrChangesRequested PrReviewState = "changes_requested"
+	PrDraft            PrReviewState = "draft"
+	PrMerged           PrReviewState = "merged"
+	PrClosed           PrReviewState = "closed"
 )
 
 // OpenPRStatus is a non-closed, non-merged open PR for the current branch (when applicable).
 type OpenPRStatus struct {
-	Number       int
-	URL          string
-	ReviewState  PrReviewState
-	HeadRefName  string
-	State        string // OPEN, MERGED, CLOSED from API
+	Number      int
+	URL         string
+	ReviewState PrReviewState
+	HeadRefName string
+	State       string // OPEN, MERGED, CLOSED from API
 }
 
 func deriveReviewState(isDraft bool, reviewDecision string) PrReviewState {
@@ -84,12 +84,12 @@ func FetchOpenPRForCWD(ctx context.Context, cwd string) (*OpenPRStatus, error) {
 	}
 
 	var data struct {
-		Number           int    `json:"number"`
-		URL              string `json:"url"`
-		ReviewDecision   string `json:"reviewDecision"`
-		IsDraft          bool   `json:"isDraft"`
-		HeadRefName      string `json:"headRefName"`
-		State            string `json:"state"`
+		Number         int    `json:"number"`
+		URL            string `json:"url"`
+		ReviewDecision string `json:"reviewDecision"`
+		IsDraft        bool   `json:"isDraft"`
+		HeadRefName    string `json:"headRefName"`
+		State          string `json:"state"`
 	}
 	if err := json.Unmarshal([]byte(raw), &data); err != nil {
 		return nil, err

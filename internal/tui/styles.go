@@ -17,7 +17,7 @@ var (
 	dimStyle   = lipgloss.NewStyle().Foreground(lipgloss.Color("240"))
 
 	// Prompt input row: full width, no frame (chrome is one line above + footer below).
-	promptRowStyle = lipgloss.NewStyle()
+	promptRowStyle      = lipgloss.NewStyle()
 	promptCharStyle     = lipgloss.NewStyle().Foreground(lipgloss.Color("214")) // v3 user / pointer line
 	promptCharBusyStyle = lipgloss.NewStyle().Foreground(lipgloss.Color("240"))
 )
