@@ -11,7 +11,8 @@ import (
 )
 
 func TestDescribeEffectiveConfig_NoPanic(t *testing.T) {
-	t.Parallel()
+	// Not parallel: isolateEnv uses t.Setenv, and viper is process-global.
+	isolateEnv(t)
 	viper.Reset()
 	resetOpenClaudeMergeState()
 	bindViperEnv()
@@ -25,6 +26,7 @@ func TestDescribeEffectiveConfig_NoPanic(t *testing.T) {
 }
 
 func TestDescribeEffectiveConfig_WithYAML(t *testing.T) {
+	isolateEnv(t)
 	tmp := t.TempDir()
 	t.Chdir(tmp)
 	yml := filepath.Join(tmp, "openclaude.yaml")

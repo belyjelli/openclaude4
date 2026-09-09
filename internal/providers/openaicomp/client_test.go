@@ -8,7 +8,25 @@ import (
 	"github.com/spf13/viper"
 )
 
+// isolateProviderEnv clears every credential and base-URL variable these tests
+// read, so a developer's own exported provider settings cannot change what the
+// test asserts. Each test then sets only the variables it is exercising.
+func isolateProviderEnv(t *testing.T) {
+	t.Helper()
+	for _, k := range []string{
+		"OPENAI_API_KEY", "OPENAI_BASE_URL", "OPENAI_MODEL",
+		"OPENROUTER_KEY", "OPENROUTER_API_KEY", "OPENROUTER_BASE_URL",
+		"OPENROUTER_MODEL", "OPENROUTER_PROVIDER",
+		"OPENCLAUDE_PROVIDER",
+		"GEMINI_API_KEY", "GOOGLE_API_KEY",
+		"GITHUB_TOKEN", "GITHUB_PAT",
+	} {
+		t.Setenv(k, "")
+	}
+}
+
 func TestNew_OpenRouterBaseWithoutKeys(t *testing.T) {
+	isolateProviderEnv(t)
 	t.Setenv("OPENAI_API_KEY", "")
 	t.Setenv("OPENROUTER_KEY", "")
 	t.Setenv("OPENROUTER_API_KEY", "")
@@ -23,6 +41,7 @@ func TestNew_OpenRouterBaseWithoutKeys(t *testing.T) {
 }
 
 func TestNew_OpenRouterBaseWithOpenRouterKey(t *testing.T) {
+	isolateProviderEnv(t)
 	t.Setenv("OPENAI_API_KEY", "")
 	t.Setenv("OPENROUTER_KEY", "sk-or-test-key-12345")
 	t.Setenv("OPENAI_BASE_URL", "https://openrouter.ai/api/v1")
@@ -39,6 +58,7 @@ func TestNew_OpenRouterBaseWithOpenRouterKey(t *testing.T) {
 }
 
 func TestNewOpenRouter_MissingKey(t *testing.T) {
+	isolateProviderEnv(t)
 	t.Setenv("OPENROUTER_KEY", "")
 	t.Setenv("OPENROUTER_API_KEY", "")
 	t.Setenv("OPENCLAUDE_PROVIDER", "openrouter")
@@ -52,6 +72,7 @@ func TestNewOpenRouter_MissingKey(t *testing.T) {
 }
 
 func TestNewOpenRouter_WithKey(t *testing.T) {
+	isolateProviderEnv(t)
 	t.Setenv("OPENROUTER_KEY", "sk-or-test-key-12345")
 	t.Setenv("OPENCLAUDE_PROVIDER", "openrouter")
 	viper.Reset()

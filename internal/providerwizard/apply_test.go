@@ -9,6 +9,7 @@ import (
 )
 
 func TestApplyToViper_NotFinished(t *testing.T) {
+	isolateEnv(t)
 	viper.Reset()
 	t.Cleanup(viper.Reset)
 	config.Load("")
@@ -19,6 +20,7 @@ func TestApplyToViper_NotFinished(t *testing.T) {
 }
 
 func TestApplyToViper_Cancelled(t *testing.T) {
+	isolateEnv(t)
 	viper.Reset()
 	t.Cleanup(viper.Reset)
 	config.Load("")
@@ -30,6 +32,7 @@ func TestApplyToViper_Cancelled(t *testing.T) {
 }
 
 func TestApplyToViper_OpenAI(t *testing.T) {
+	isolateEnv(t)
 	viper.Reset()
 	t.Cleanup(viper.Reset)
 	t.Setenv("OPENAI_API_KEY", "")
@@ -54,6 +57,7 @@ func TestApplyToViper_OpenAI(t *testing.T) {
 }
 
 func TestApplyToViper_OpenAI_ClearBase(t *testing.T) {
+	isolateEnv(t)
 	viper.Reset()
 	t.Cleanup(viper.Reset)
 	t.Setenv("OPENAI_API_KEY", "")
@@ -72,6 +76,7 @@ func TestApplyToViper_OpenAI_ClearBase(t *testing.T) {
 }
 
 func TestApplyToViper_Ollama(t *testing.T) {
+	isolateEnv(t)
 	viper.Reset()
 	t.Cleanup(viper.Reset)
 	config.Load("")

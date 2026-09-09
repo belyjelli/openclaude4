@@ -59,7 +59,10 @@ func TestRunProviderInteractiveWizard_OpenAI(t *testing.T) {
 }
 
 func TestRunProviderInteractiveWizard_BackFromOpenAI(t *testing.T) {
-	t.Parallel()
+	// Clearing credentials keeps the model step offline: with a key present the
+	// wizard lists live models, so the test would otherwise depend on the
+	// developer's environment and on network reachability.
+	t.Setenv("OPENAI_API_KEY", "")
 	// openai → model step → back to menu → empty cancel
 	in := strings.NewReader("1\nb\n\n")
 	var buf bytes.Buffer
@@ -72,7 +75,8 @@ func TestRunProviderInteractiveWizard_BackFromOpenAI(t *testing.T) {
 }
 
 func TestRunProviderInteractiveWizard_GitHub(t *testing.T) {
-	t.Parallel()
+	t.Setenv("GITHUB_TOKEN", "")
+	t.Setenv("GITHUB_PAT", "")
 	in := strings.NewReader("4\n1\n1\n")
 	var buf bytes.Buffer
 	if err := runProviderInteractiveWizard(chatState{}, &buf, in, nil); err != nil {
@@ -85,7 +89,9 @@ func TestRunProviderInteractiveWizard_GitHub(t *testing.T) {
 }
 
 func TestRunProviderInteractiveWizard_OpenRouter(t *testing.T) {
-	t.Parallel()
+	t.Setenv("OPENROUTER_KEY", "")
+	t.Setenv("OPENROUTER_API_KEY", "")
+	t.Setenv("OPENROUTER_PROVIDER", "")
 	in := strings.NewReader("5\n1\n\n")
 	var buf bytes.Buffer
 	if err := runProviderInteractiveWizard(chatState{}, &buf, in, nil); err != nil {

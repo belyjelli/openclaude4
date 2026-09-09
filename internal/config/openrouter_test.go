@@ -7,6 +7,7 @@ import (
 )
 
 func TestBaseURLLooksLikeOpenRouter(t *testing.T) {
+	isolateEnv(t)
 	if !BaseURLLooksLikeOpenRouter("https://openrouter.ai/api/v1") {
 		t.Fatal("expected true")
 	}
@@ -16,6 +17,7 @@ func TestBaseURLLooksLikeOpenRouter(t *testing.T) {
 }
 
 func TestEffectiveOpenAICompatAPIKey_OpenRouterBasePrefersOpenRouterKey(t *testing.T) {
+	isolateEnv(t)
 	t.Setenv("OPENAI_API_KEY", "")
 	t.Setenv("OPENAI_BASE_URL", "https://openrouter.ai/api/v1")
 	t.Setenv("OPENROUTER_KEY", "sk-or-test-key")
@@ -28,6 +30,7 @@ func TestEffectiveOpenAICompatAPIKey_OpenRouterBasePrefersOpenRouterKey(t *testi
 }
 
 func TestEffectiveOpenAICompatAPIKey_OpenAIKeyWinsOverOpenRouter(t *testing.T) {
+	isolateEnv(t)
 	t.Setenv("OPENAI_API_KEY", "sk-openai")
 	t.Setenv("OPENAI_BASE_URL", "https://openrouter.ai/api/v1")
 	t.Setenv("OPENROUTER_KEY", "sk-or-other")
@@ -40,6 +43,7 @@ func TestEffectiveOpenAICompatAPIKey_OpenAIKeyWinsOverOpenRouter(t *testing.T) {
 }
 
 func TestEffectiveOpenAICompatAPIKey_NonOpenRouterBaseIgnoresOpenRouterKey(t *testing.T) {
+	isolateEnv(t)
 	t.Setenv("OPENAI_API_KEY", "")
 	t.Setenv("OPENAI_BASE_URL", "https://api.example.com/v1")
 	t.Setenv("OPENROUTER_KEY", "sk-or-test")
@@ -52,6 +56,7 @@ func TestEffectiveOpenAICompatAPIKey_NonOpenRouterBaseIgnoresOpenRouterKey(t *te
 }
 
 func TestOpenRouterModel_Default(t *testing.T) {
+	isolateEnv(t)
 	t.Setenv("OPENCLAUDE_PROVIDER", "openrouter")
 	viper.Reset()
 	t.Cleanup(viper.Reset)
@@ -62,6 +67,7 @@ func TestOpenRouterModel_Default(t *testing.T) {
 }
 
 func TestOpenRouterChatBase_Default(t *testing.T) {
+	isolateEnv(t)
 	t.Setenv("OPENCLAUDE_PROVIDER", "openrouter")
 	t.Setenv("OPENAI_BASE_URL", "")
 	viper.Reset()

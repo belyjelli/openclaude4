@@ -12,9 +12,13 @@ import (
 // chose the official default API base. It uses environment credentials only (not viper),
 // so it works before the wizard applies session config.
 func WizardDefaultBaseModels(ctx context.Context, provider string) []string {
+	return boundedModelList(ctx, func(ctx context.Context) []string {
+		return wizardDefaultBaseModels(ctx, provider)
+	})
+}
+
+func wizardDefaultBaseModels(ctx context.Context, provider string) []string {
 	provider = strings.ToLower(strings.TrimSpace(provider))
-	ctx, cancel := context.WithTimeout(ctx, 12*time.Second)
-	defer cancel()
 
 	switch provider {
 	case "openai":
@@ -70,6 +74,12 @@ func WizardDefaultBaseModels(ctx context.Context, provider string) []string {
 // baseURL (non-empty), using GITHUB_TOKEN or GITHUB_PAT from the environment only.
 // Returns nil on missing token, request error, or empty response (caller falls back to manual model entry).
 func WizardGitHubModelsAtBase(ctx context.Context, baseURL string) []string {
+	return boundedModelList(ctx, func(ctx context.Context) []string {
+		return wizardGitHubModelsAtBase(ctx, baseURL)
+	})
+}
+
+func wizardGitHubModelsAtBase(ctx context.Context, baseURL string) []string {
 	base := strings.TrimSpace(baseURL)
 	if base == "" {
 		return nil
@@ -81,8 +91,6 @@ func WizardGitHubModelsAtBase(ctx context.Context, baseURL string) []string {
 	if tok == "" {
 		return nil
 	}
-	ctx, cancel := context.WithTimeout(ctx, 12*time.Second)
-	defer cancel()
 	listURL := strings.TrimRight(base, "/") + "/models"
 	ids, err := FetchOpenAICompatModelsList(ctx, listURL, tok)
 	if err != nil || len(ids) == 0 {
@@ -90,4 +98,26 @@ func WizardGitHubModelsAtBase(ctx context.Context, baseURL string) []string {
 	}
 	sort.Strings(ids)
 	return dedupeSorted(ids)
+}
+
+// wizardModelListTimeout bounds one model-listing step in the setup wizard.
+const wizardModelListTimeout = 12 * time.Second
+
+// boundedModelList runs fn under a deadline and gives up on it when the deadline
+// passes, even if fn is still blocked inside a provider SDK that does not honour
+// context cancellation (the OpenRouter SDK does not, and left the wizard — and
+// `go test ./...` — hanging on a live HTTP read). fn keeps running until its own
+// transport gives up; its result is discarded. The wizard is interactive, so a
+// slow listing must fall back to manual model entry rather than freeze the prompt.
+func boundedModelList(ctx context.Context, fn func(context.Context) []string) []string {
+	ctx, cancel := context.WithTimeout(ctx, wizardModelListTimeout)
+	defer cancel()
+	done := make(chan []string, 1) // buffered so the goroutine never blocks on a give-up
+	go func() { done <- fn(ctx) }()
+	select {
+	case ids := <-done:
+		return ids
+	case <-ctx.Done():
+		return nil
+	}
 }

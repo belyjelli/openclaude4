@@ -7,6 +7,7 @@ import (
 )
 
 func TestModel_DefaultWhenUnset(t *testing.T) {
+	isolateEnv(t)
 	viper.Reset()
 	Load("")
 	if got := Model(); got != defaultModel {
@@ -15,6 +16,7 @@ func TestModel_DefaultWhenUnset(t *testing.T) {
 }
 
 func TestOllamaChatBase_Default(t *testing.T) {
+	isolateEnv(t)
 	viper.Reset()
 	Load("")
 	if got := OllamaChatBase(); got != "http://127.0.0.1:11434/v1" {

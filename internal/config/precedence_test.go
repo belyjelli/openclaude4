@@ -9,6 +9,7 @@ import (
 )
 
 func TestPrecedence_EnvOverYAMLFile(t *testing.T) {
+	isolateEnv(t)
 	dir := t.TempDir()
 	t.Chdir(dir)
 
@@ -31,6 +32,7 @@ func TestPrecedence_EnvOverYAMLFile(t *testing.T) {
 }
 
 func TestPrecedence_YAMLFileOverV3Profile(t *testing.T) {
+	isolateEnv(t)
 	dir := t.TempDir()
 	t.Chdir(dir)
 
@@ -60,6 +62,7 @@ func TestPrecedence_YAMLFileOverV3Profile(t *testing.T) {
 }
 
 func TestValidate_UnknownProvider(t *testing.T) {
+	isolateEnv(t)
 	viper.Reset()
 	Load("")
 	viper.Set("provider.name", "not-a-real-provider")
@@ -69,6 +72,7 @@ func TestValidate_UnknownProvider(t *testing.T) {
 }
 
 func TestValidate_OKForDefault(t *testing.T) {
+	isolateEnv(t)
 	viper.Reset()
 	Load("")
 	if err := Validate(); err != nil {

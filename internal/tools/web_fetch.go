@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"net/url"
 	"strings"
+	"syscall"
 	"time"
 	"unicode/utf8"
 
@@ -20,6 +21,7 @@ const (
 	webFetchMaxRedirects  = 5
 	webFetchDefaultChars  = 80000
 	webFetchMaxCharsLimit = 200000
+	webFetchDialTimeout   = 10 * time.Second
 )
 
 // WebFetch downloads a public http(s) URL and returns extracted text for the model (HTML simplified to plain text).
@@ -79,7 +81,8 @@ func (WebFetch) Execute(ctx context.Context, args map[string]any) (string, error
 	}
 
 	client := &http.Client{
-		Timeout: webFetchHTTPTimeout,
+		Timeout:   webFetchHTTPTimeout,
+		Transport: webFetchTransport(),
 		CheckRedirect: func(req *http.Request, via []*http.Request) error {
 			if len(via) >= webFetchMaxRedirects {
 				return fmt.Errorf("too many redirects (max %d)", webFetchMaxRedirects)
@@ -172,10 +175,48 @@ func fetchIPAllowed(ip net.IP) bool {
 	if ip.IsLoopback() || ip.IsPrivate() || ip.IsLinkLocalUnicast() || ip.IsLinkLocalMulticast() {
 		return false
 	}
+	if ip.IsUnspecified() || ip.IsMulticast() || ip.IsInterfaceLocalMulticast() {
+		return false // 0.0.0.0 reaches localhost on Linux
+	}
 	if ip.Equal(net.IPv4(169, 254, 169, 254)) {
 		return false
 	}
+	if cgNAT.Contains(ip) {
+		return false
+	}
 	return true
+}
+
+// cgNAT is 100.64.0.0/10 (RFC 6598): carrier-grade NAT space, and where some
+// container and VPN runtimes put internal services.
+var cgNAT = &net.IPNet{IP: net.IPv4(100, 64, 0, 0), Mask: net.CIDRMask(10, 32)}
+
+// webFetchTransport dials only addresses that pass [fetchIPAllowed], checked
+// after DNS resolution and immediately before connect. ValidateFetchURL resolves
+// the host separately and earlier, so on its own it cannot stop a DNS rebind
+// that returns a public address for the check and a private one for the dial.
+func webFetchTransport() *http.Transport {
+	tr := http.DefaultTransport.(*http.Transport).Clone()
+	dialer := &net.Dialer{
+		Timeout:   webFetchDialTimeout,
+		KeepAlive: 30 * time.Second,
+		Control: func(_, address string, _ syscall.RawConn) error {
+			host, _, err := net.SplitHostPort(address)
+			if err != nil {
+				return fmt.Errorf("dial %s: %w", address, err)
+			}
+			ip := net.ParseIP(host)
+			if ip == nil {
+				return fmt.Errorf("dial %s: unresolved address", address)
+			}
+			if !fetchIPAllowed(ip) {
+				return fmt.Errorf("dial %s: address is not allowed for fetch", ip)
+			}
+			return nil
+		},
+	}
+	tr.DialContext = dialer.DialContext
+	return tr
 }
 
 func fetchResolveHostAllowed(host string) error {

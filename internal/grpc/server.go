@@ -10,7 +10,6 @@ import (
 	"fmt"
 	"io"
 	"os"
-	"path/filepath"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -19,6 +18,7 @@ import (
 	"github.com/gitlawb/openclaude4/internal/config"
 	"github.com/gitlawb/openclaude4/internal/core"
 	"github.com/gitlawb/openclaude4/internal/core/mentions"
+	"github.com/gitlawb/openclaude4/internal/fsguard"
 	"github.com/gitlawb/openclaude4/internal/grpc/openclaudev4"
 	"github.com/gitlawb/openclaude4/internal/mcp"
 	"github.com/gitlawb/openclaude4/internal/session"
@@ -66,6 +66,35 @@ type Kernel struct {
 	MCPManager *mcp.Manager
 	// AgentProfiles optional; when set, @agent-… mentions must resolve against this catalog.
 	AgentProfiles []config.AgentProfile
+	// WorkspaceRoot bounds every client-supplied working_directory. Empty means
+	// the server's own process working directory.
+	WorkspaceRoot string
+}
+
+// resolveClientWorkDir maps a client-supplied working_directory to an absolute
+// path confined under root. A client controls this field, so an unconfined value
+// would let it read and write anywhere the server process can reach.
+func resolveClientWorkDir(root, requested string) (string, error) {
+	if strings.TrimSpace(root) == "" {
+		wd, err := os.Getwd()
+		if err != nil {
+			return "", status.Errorf(codes.Internal, "resolve server working directory: %v", err)
+		}
+		root = wd
+	}
+	absRoot, err := fsguard.ResolveRoot(root)
+	if err != nil {
+		return "", status.Errorf(codes.Internal, "resolve server working directory: %v", err)
+	}
+	requested = strings.TrimSpace(requested)
+	if requested == "" {
+		return absRoot, nil
+	}
+	abs, err := fsguard.ResolveUnder(absRoot, requested, requested)
+	if err != nil {
+		return "", status.Errorf(codes.InvalidArgument, "working_directory: %v", err)
+	}
+	return abs, nil
 }
 
 // SessionOpts configures optional gRPC session_id binding to [session.Store] files.
@@ -225,17 +254,19 @@ func (s *AgentService) Chat(stream grpc.BidiStreamingServer[openclaudev4.ClientM
 					defer s.serveTurnMu.Unlock()
 
 					turnCtx := ctx
-					wdRel := strings.TrimSpace(req.GetWorkingDirectory())
-					if wdRel != "" {
-						turnCtx = tools.WithWorkDir(turnCtx, wdRel)
+					// working_directory comes from the client, so it is confined
+					// under the server's own root: without this a client picks
+					// any path on the host ("/" included) as its workspace.
+					wdAbs, err := resolveClientWorkDir(s.Kernel.WorkspaceRoot, req.GetWorkingDirectory())
+					if err != nil {
+						_ = send(&openclaudev4.ServerMessage{Event: &openclaudev4.ServerMessage_Error{Error: &openclaudev4.ErrorEvent{
+							Message: err.Error(),
+							Code:    "invalid_argument",
+						}}})
+						return
 					}
-					wdSave := wdRel
-					if wdSave == "" {
-						wdSave = "."
-					}
-					if awd, err := filepath.Abs(wdSave); err == nil {
-						wdSave = awd
-					}
+					turnCtx = tools.WithWorkDir(turnCtx, wdAbs)
+					wdSave := wdAbs
 
 					sess := s.Kernel.Session
 					persist := !sess.Disabled && strings.TrimSpace(sess.Dir) != ""
@@ -448,12 +479,12 @@ func (g *permGate) waitOutcome(ctx context.Context, send func(*openclaudev4.Serv
 	rhint := "dangerous_tool"
 	sumPtr, rhPtr := summary, rhint
 	_ = send(&openclaudev4.ServerMessage{Event: &openclaudev4.ServerMessage_PermissionRequired{PermissionRequired: &openclaudev4.PermissionRequired{
-		PromptId:        id,
-		ToolName:        toolName,
-		ArgumentsJson:   argsJSON,
-		Question:        q,
-		Summary:         &sumPtr,
-		ReasonHint:      &rhPtr,
+		PromptId:      id,
+		ToolName:      toolName,
+		ArgumentsJson: argsJSON,
+		Question:      q,
+		Summary:       &sumPtr,
+		ReasonHint:    &rhPtr,
 	}}})
 
 	select {

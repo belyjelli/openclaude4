@@ -5,6 +5,8 @@ import (
 	"fmt"
 	"os"
 	"strings"
+
+	"github.com/gitlawb/openclaude4/internal/fsguard"
 )
 
 // FileEdit replaces one unique occurrence of old_string with new_string in a file.
@@ -63,7 +65,7 @@ func (FileEdit) Execute(ctx context.Context, args map[string]any) (string, error
 		return "", fmt.Errorf("old_string matches %d times; need exactly one", n)
 	}
 	out := strings.Replace(s, oldS, newS, 1)
-	if err := os.WriteFile(abs, []byte(out), 0o644); err != nil {
+	if err := fsguard.WriteFile(abs, []byte(out), 0o644); err != nil {
 		return "", err
 	}
 	return fmt.Sprintf("updated %s (1 replacement)", path), nil

@@ -7,6 +7,7 @@ import (
 )
 
 func TestLoadAgentProfiles_dedupe(t *testing.T) {
+	isolateEnv(t)
 	viper.Reset()
 	t.Cleanup(viper.Reset)
 	_ = viper.MergeConfigMap(map[string]any{

@@ -10,6 +10,9 @@ import (
 
 func TestResolveUnderWorkdir_allowsAbsoluteInsideWorkspace(t *testing.T) {
 	root := t.TempDir()
+	if real, err := filepath.EvalSymlinks(root); err == nil {
+		root = real
+	}
 	ctx := WithWorkDir(context.Background(), root)
 	target := filepath.Join(root, "x.txt")
 	if err := os.WriteFile(target, []byte("ok"), 0o600); err != nil {

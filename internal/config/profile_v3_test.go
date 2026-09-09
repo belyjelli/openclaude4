@@ -9,6 +9,7 @@ import (
 )
 
 func TestMergeV3Profile_Gemini(t *testing.T) {
+	isolateEnv(t)
 	tmp := t.TempDir()
 	t.Chdir(tmp)
 	prof := filepath.Join(tmp, ".openclaude-profile.json")
@@ -36,6 +37,7 @@ func TestMergeV3Profile_Gemini(t *testing.T) {
 }
 
 func TestMergeV3Profile_OpenAI_OPENAI_MODEL(t *testing.T) {
+	isolateEnv(t)
 	tmp := t.TempDir()
 	t.Chdir(tmp)
 	prof := filepath.Join(tmp, ".openclaude-profile.json")
@@ -52,6 +54,7 @@ func TestMergeV3Profile_OpenAI_OPENAI_MODEL(t *testing.T) {
 }
 
 func TestMergeV3Profile_YamlOverridesProfile(t *testing.T) {
+	isolateEnv(t)
 	tmp := t.TempDir()
 	t.Chdir(tmp)
 	if err := os.WriteFile(filepath.Join(tmp, ".openclaude-profile.json"), []byte(`{"profile":"ollama","env":{}}`), 0o600); err != nil {

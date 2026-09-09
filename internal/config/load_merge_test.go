@@ -9,6 +9,7 @@ import (
 )
 
 func TestImplicitMerge_HomeOpenClaudeOnly(t *testing.T) {
+	isolateEnv(t)
 	home := t.TempDir()
 	cwd := t.TempDir()
 	t.Setenv("HOME", home)
@@ -41,6 +42,7 @@ func TestImplicitMerge_HomeOpenClaudeOnly(t *testing.T) {
 }
 
 func TestImplicitMerge_OpenClaudeV4OverridesHomeOpenClaude(t *testing.T) {
+	isolateEnv(t)
 	home := t.TempDir()
 	cwd := t.TempDir()
 	t.Setenv("HOME", home)
@@ -70,6 +72,7 @@ func TestImplicitMerge_OpenClaudeV4OverridesHomeOpenClaude(t *testing.T) {
 }
 
 func TestImplicitMerge_CwdOverridesHomeStack(t *testing.T) {
+	isolateEnv(t)
 	home := t.TempDir()
 	cwd := t.TempDir()
 	t.Setenv("HOME", home)
@@ -102,6 +105,7 @@ func TestImplicitMerge_CwdOverridesHomeStack(t *testing.T) {
 }
 
 func TestWritableConfigPath_ImplicitOrder(t *testing.T) {
+	isolateEnv(t)
 	home := t.TempDir()
 	cwd := t.TempDir()
 	t.Setenv("HOME", home)
@@ -175,6 +179,7 @@ func TestWritableConfigPath_ImplicitOrder(t *testing.T) {
 }
 
 func TestWritableConfigPath_ExplicitConfig(t *testing.T) {
+	isolateEnv(t)
 	home := t.TempDir()
 	cwd := t.TempDir()
 	explicit := filepath.Join(cwd, "custom.yaml")

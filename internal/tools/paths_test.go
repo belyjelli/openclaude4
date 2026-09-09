@@ -9,6 +9,11 @@ import (
 
 func TestResolveUnderWorkdir_AllowsInside(t *testing.T) {
 	root := t.TempDir()
+	// resolveUnderWorkdir returns symlink-resolved paths, and t.TempDir is
+	// reached through /var -> /private/var on macOS.
+	if real, err := filepath.EvalSymlinks(root); err == nil {
+		root = real
+	}
 	ctx := WithWorkDir(context.Background(), root)
 	sub := filepath.Join(root, "a", "b.txt")
 	got, err := resolveUnderWorkdir(ctx, filepath.Join("a", "b.txt"))

@@ -5,6 +5,8 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+
+	"github.com/gitlawb/openclaude4/internal/fsguard"
 )
 
 // FileWrite overwrites or creates a file under the workspace.
@@ -47,7 +49,7 @@ func (FileWrite) Execute(ctx context.Context, args map[string]any) (string, erro
 	if err := os.MkdirAll(filepath.Dir(abs), 0o755); err != nil {
 		return "", err
 	}
-	if err := os.WriteFile(abs, []byte(content), 0o644); err != nil {
+	if err := fsguard.WriteFile(abs, []byte(content), 0o644); err != nil {
 		return "", err
 	}
 	return fmt.Sprintf("wrote %d bytes to %s", len(content), path), nil

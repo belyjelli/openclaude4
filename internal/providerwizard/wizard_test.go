@@ -8,6 +8,7 @@ import (
 )
 
 func TestWizard_OpenAI_BackAndResult(t *testing.T) {
+	isolateEnv(t)
 	t.Setenv("OPENAI_API_KEY", "")
 	w := New()
 	if w.StepKind() != StepMenu {
@@ -57,6 +58,7 @@ func TestWizard_OpenAI_BackAndResult(t *testing.T) {
 }
 
 func TestWizard_OpenAI_EmptyBase(t *testing.T) {
+	isolateEnv(t)
 	t.Setenv("OPENAI_API_KEY", "")
 	w := New()
 	_ = w.SelectMenuIndex(0)
@@ -71,6 +73,7 @@ func TestWizard_OpenAI_EmptyBase(t *testing.T) {
 }
 
 func TestWizard_OpenAI_EnvBaseURLMenu(t *testing.T) {
+	isolateEnv(t)
 	t.Setenv("OPENAI_BASE_URL", "https://proxy.example/v1")
 	w := New()
 	_ = w.SelectMenuIndex(0)
@@ -86,6 +89,7 @@ func TestWizard_OpenAI_EnvBaseURLMenu(t *testing.T) {
 }
 
 func TestWizard_CancelAtRoot(t *testing.T) {
+	isolateEnv(t)
 	w := New()
 	w.Cancel()
 	if !w.Cancelled() || !w.Finished() {
@@ -94,6 +98,7 @@ func TestWizard_CancelAtRoot(t *testing.T) {
 }
 
 func TestWizard_ParseBackAtRoot(t *testing.T) {
+	isolateEnv(t)
 	w := New()
 	if w.Back() {
 		t.Fatal("back at root should fail")
@@ -101,6 +106,7 @@ func TestWizard_ParseBackAtRoot(t *testing.T) {
 }
 
 func TestListOllamaModelTags(t *testing.T) {
+	isolateEnv(t)
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Path != "/api/tags" {
 			http.NotFound(w, r)
@@ -119,6 +125,7 @@ func TestListOllamaModelTags(t *testing.T) {
 }
 
 func TestWizard_Ollama_HostFetch_MenuFinish(t *testing.T) {
+	isolateEnv(t)
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Path != "/api/tags" {
 			http.NotFound(w, r)
@@ -147,6 +154,7 @@ func TestWizard_Ollama_HostFetch_MenuFinish(t *testing.T) {
 }
 
 func TestWizard_GitHub_CustomBase_LiveModelMenu(t *testing.T) {
+	isolateEnv(t)
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Path != "/models" {
 			http.NotFound(w, r)
@@ -184,6 +192,7 @@ func TestWizard_GitHub_CustomBase_LiveModelMenu(t *testing.T) {
 }
 
 func TestNormalizeOpenRouterBase(t *testing.T) {
+	isolateEnv(t)
 	if s := normalizeOpenRouterBase(""); s != "" {
 		t.Fatalf("%q", s)
 	}

@@ -54,9 +54,9 @@ type Wizard struct {
 	textHint    string
 
 	// Base menu: index of "from environment" row, or -1 if absent.
-	openaiBaseEnvIdx   int
-	geminiBaseEnvIdx   int
-	githubBaseEnvIdx   int
+	openaiBaseEnvIdx     int
+	geminiBaseEnvIdx     int
+	githubBaseEnvIdx     int
 	openRouterBaseEnvIdx int
 
 	// Collected
@@ -76,9 +76,9 @@ type Wizard struct {
 	orModel string
 	orBase  string
 
-	openaiModelMenuTags   []string
-	geminiModelMenuTags   []string
-	githubModelMenuTags   []string
+	openaiModelMenuTags     []string
+	geminiModelMenuTags     []string
+	githubModelMenuTags     []string
 	openRouterModelMenuTags []string
 
 	result string

@@ -21,6 +21,7 @@ import (
 	"github.com/gitlawb/openclaude4/internal/bashv2/parse"
 	"github.com/gitlawb/openclaude4/internal/bashv2/snapshot"
 	"github.com/gitlawb/openclaude4/internal/bashv2/validate"
+	"github.com/gitlawb/openclaude4/internal/fsguard"
 )
 
 // PolicyHook evaluates allow/deny rules for a tool (typically "Bash"). When decided is false,
@@ -147,16 +148,18 @@ func (s *Session) Execute(ctx context.Context, in ExecuteInput) (string, error) 
 		return "", fmt.Errorf("%s: %s", id, reason)
 	}
 
-	cwd := in.Workspace
-	if c, ok := in.Args["cwd"].(string); ok && strings.TrimSpace(c) != "" {
-		c = filepath.Clean(c)
-		if c == ".." || strings.HasPrefix(c, ".."+string(filepath.Separator)) {
-			return "", fmt.Errorf("cwd escapes workspace")
-		}
-		cwd = filepath.Join(in.Workspace, c)
+	root, err := fsguard.ResolveRoot(in.Workspace)
+	if err != nil {
+		return "", err
 	}
-	if rel, err := filepath.Rel(in.Workspace, cwd); err != nil || strings.HasPrefix(rel, "..") {
-		return "", fmt.Errorf("cwd outside workspace")
+	cwd := root
+	if c, ok := in.Args["cwd"].(string); ok && strings.TrimSpace(c) != "" {
+		// fsguard resolves symlinks, so a link inside the workspace cannot be
+		// used as a cwd pointing outside it.
+		cwd, err = fsguard.ResolveUnder(root, c, c)
+		if err != nil {
+			return "", fmt.Errorf("cwd outside workspace: %w", err)
+		}
 	}
 
 	sec := 120.0
@@ -366,4 +369,3 @@ func linuxBwrapCommand(ctx context.Context, bwrapPath, runnerPath, cwd, workspac
 	configureCmd(cmd, absCwd, nil)
 	return cmd, nil
 }
-

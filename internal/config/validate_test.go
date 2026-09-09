@@ -9,6 +9,7 @@ import (
 )
 
 func TestValidate_OpenRouterAccepted(t *testing.T) {
+	isolateEnv(t)
 	viper.Reset()
 	t.Cleanup(viper.Reset)
 	Load("")
@@ -19,6 +20,7 @@ func TestValidate_OpenRouterAccepted(t *testing.T) {
 }
 
 func TestValidate_CodexReturnsNotImplemented(t *testing.T) {
+	isolateEnv(t)
 	viper.Reset()
 	Load("")
 	viper.Set("provider.name", "codex")

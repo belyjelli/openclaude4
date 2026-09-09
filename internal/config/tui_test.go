@@ -7,6 +7,7 @@ import (
 )
 
 func TestTUISpinnerVerbConfig(t *testing.T) {
+	isolateEnv(t)
 	viper.Reset()
 	t.Cleanup(viper.Reset)
 	viper.Set("tui.spinner_verbs.mode", "append")
@@ -21,6 +22,7 @@ func TestTUISpinnerVerbConfig(t *testing.T) {
 }
 
 func TestTUISpinnerVerbConfigReplace(t *testing.T) {
+	isolateEnv(t)
 	viper.Reset()
 	t.Cleanup(viper.Reset)
 	viper.Set("tui.spinner_verbs.mode", "replace")
@@ -32,6 +34,7 @@ func TestTUISpinnerVerbConfigReplace(t *testing.T) {
 }
 
 func TestTUIBusyLineVerboseTokens(t *testing.T) {
+	isolateEnv(t)
 	viper.Reset()
 	t.Cleanup(viper.Reset)
 	if TUIBusyLineVerboseTokens() {

@@ -2,20 +2,31 @@ package tools
 
 import (
 	"context"
-	"fmt"
 	"os"
-	"path/filepath"
-	"strings"
+
+	"github.com/gitlawb/openclaude4/internal/fsguard"
 )
 
 const maxReadFileBytes = 512 * 1024
 
 // ResolveUnderWorkdir resolves relOrAbs to an absolute path confined under [WorkDir](ctx).
+// Symlinks are resolved before the boundary check, so a link inside the
+// workspace cannot point outside it; the returned path is the resolved one.
 func ResolveUnderWorkdir(ctx context.Context, relOrAbs string) (string, error) {
 	return resolveUnderWorkdir(ctx, relOrAbs)
 }
 
 func resolveUnderWorkdir(ctx context.Context, relOrAbs string) (string, error) {
+	root, err := workspaceRoot(ctx)
+	if err != nil {
+		return "", err
+	}
+	return fsguard.ResolveUnder(root, relOrAbs, relOrAbs)
+}
+
+// workspaceRoot returns the absolute, symlink-resolved workspace root for ctx,
+// falling back to the process working directory when none is set.
+func workspaceRoot(ctx context.Context) (string, error) {
 	root := WorkDir(ctx)
 	if root == "" {
 		wd, err := os.Getwd()
@@ -24,24 +35,5 @@ func resolveUnderWorkdir(ctx context.Context, relOrAbs string) (string, error) {
 		}
 		root = wd
 	}
-	root, err := filepath.Abs(filepath.Clean(root))
-	if err != nil {
-		return "", err
-	}
-
-	var p string
-	if filepath.IsAbs(relOrAbs) {
-		p = filepath.Clean(relOrAbs)
-	} else {
-		p = filepath.Clean(filepath.Join(root, relOrAbs))
-	}
-
-	rel, err := filepath.Rel(root, p)
-	if err != nil {
-		return "", fmt.Errorf("path %q: %w", relOrAbs, err)
-	}
-	if rel == ".." || strings.HasPrefix(rel, ".."+string(filepath.Separator)) {
-		return "", fmt.Errorf("path %q escapes workspace %q", relOrAbs, root)
-	}
-	return p, nil
+	return fsguard.ResolveRoot(root)
 }
