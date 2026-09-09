@@ -313,9 +313,14 @@ func (s *Session) prepareRunnerCommand(ctx context.Context, runnerPath, cwd, wor
 	return cmd, nil
 }
 
+// processWaitDelay bounds how long Wait blocks on output pipes still held by
+// grandchildren after the command itself has been killed.
+const processWaitDelay = 2 * time.Second
+
 func configureCmd(cmd *exec.Cmd, cwd string, env []string) {
 	cmd.Dir = cwd
 	cmd.Env = env
+	configureProcessGroup(cmd)
 }
 
 func linuxBwrapCommand(ctx context.Context, bwrapPath, runnerPath, cwd, workspace string, env []string) (*exec.Cmd, error) {
