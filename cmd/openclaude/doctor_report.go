@@ -15,6 +15,7 @@ import (
 	"time"
 	"unicode"
 
+	"github.com/gitlawb/openclaude4/internal/claudecli"
 	"github.com/gitlawb/openclaude4/internal/config"
 	"github.com/gitlawb/openclaude4/internal/ghstatus"
 	"github.com/gitlawb/openclaude4/internal/mcp"
@@ -106,6 +107,12 @@ func PrintDoctorReport(w io.Writer, ver, cmt string) {
 
 	_, _ = fmt.Fprintln(w)
 	_, _ = fmt.Fprintf(w, "Go runtime: %s\n", runtime.Version())
+
+	if p, ok := claudecli.Binary(); ok {
+		_, _ = fmt.Fprintf(w, "claude (Claude Code CLI): found at %s — ClaudeWorker tool enabled\n", p)
+	} else {
+		_, _ = fmt.Fprintf(w, "claude (Claude Code CLI): not found on PATH (optional ClaudeWorker tool not registered)\n")
+	}
 
 	if _, err := exec.LookPath("spider"); err != nil {
 		_, _ = fmt.Fprintf(w, "spider (spider_cli): not found on PATH (optional SpiderScrape tool not registered; cargo install spider_cli)\n")

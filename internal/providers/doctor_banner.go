@@ -5,6 +5,7 @@ import (
 	"errors"
 	"strings"
 
+	"github.com/gitlawb/openclaude4/internal/chatstream"
 	"github.com/gitlawb/openclaude4/internal/config"
 	"github.com/gitlawb/openclaude4/internal/core"
 	sdk "github.com/sashabaranov/go-openai"
@@ -19,7 +20,7 @@ func DoctorBannerClient() core.StreamClient {
 	return doctorBannerClient{}
 }
 
-func (doctorBannerClient) StreamChatWithTools(context.Context, []sdk.ChatCompletionMessage, []sdk.Tool) (*sdk.ChatCompletionStream, error) {
+func (doctorBannerClient) StreamChatWithTools(context.Context, []sdk.ChatCompletionMessage, []sdk.Tool) (chatstream.Stream, error) {
 	return nil, errors.New("doctor banner: not a chat client")
 }
 

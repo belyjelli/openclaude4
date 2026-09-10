@@ -8,12 +8,13 @@ import (
 	"io"
 	"strings"
 
+	"github.com/gitlawb/openclaude4/internal/chatstream"
 	sdk "github.com/sashabaranov/go-openai"
 )
 
 // StreamCompleter matches [core.StreamClient] without importing core (avoids test import cycles).
 type StreamCompleter interface {
-	StreamChatWithTools(ctx context.Context, messages []sdk.ChatCompletionMessage, toolList []sdk.Tool) (*sdk.ChatCompletionStream, error)
+	StreamChatWithTools(ctx context.Context, messages []sdk.ChatCompletionMessage, toolList []sdk.Tool) (chatstream.Stream, error)
 }
 
 // RoughTokenEstimate is a fast heuristic (~4 chars per token) for budgeting; not exact.
@@ -104,7 +105,7 @@ func summarizeTranscript(ctx context.Context, client StreamCompleter, msgs []sdk
 	return drainSummaryStream(stream)
 }
 
-func drainSummaryStream(stream *sdk.ChatCompletionStream) (string, error) {
+func drainSummaryStream(stream chatstream.Stream) (string, error) {
 	var b strings.Builder
 	for {
 		resp, err := stream.Recv()

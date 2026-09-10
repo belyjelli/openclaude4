@@ -11,6 +11,7 @@ import (
 
 	"github.com/gitlawb/openclaude4/internal/apialign"
 	"github.com/gitlawb/openclaude4/internal/bashv2"
+	"github.com/gitlawb/openclaude4/internal/chatstream"
 	"github.com/gitlawb/openclaude4/internal/hooks"
 	"github.com/gitlawb/openclaude4/internal/tools"
 	sdk "github.com/sashabaranov/go-openai"
@@ -21,7 +22,7 @@ const DefaultMaxIterations = 24
 
 // StreamClient can start a streaming chat completion with tools.
 type StreamClient interface {
-	StreamChatWithTools(ctx context.Context, messages []sdk.ChatCompletionMessage, toolList []sdk.Tool) (*sdk.ChatCompletionStream, error)
+	StreamChatWithTools(ctx context.Context, messages []sdk.ChatCompletionMessage, toolList []sdk.Tool) (chatstream.Stream, error)
 }
 
 // ConfirmTool is invoked before running a dangerous tool (after [Agent.PermissionPolicy], if any).
@@ -433,7 +434,7 @@ func streamClientModel(c StreamClient) string {
 	return ""
 }
 
-func consumeAssistantStream(stream *sdk.ChatCompletionStream, out io.Writer, emit func(Event), modelRound int, model string) (sdk.ChatCompletionMessage, error) {
+func consumeAssistantStream(stream chatstream.Stream, out io.Writer, emit func(Event), modelRound int, model string) (sdk.ChatCompletionMessage, error) {
 	if emit == nil {
 		emit = func(Event) {}
 	}

@@ -15,6 +15,7 @@ import (
 	"testing"
 
 	"github.com/gitlawb/openclaude4/internal/bashv2"
+	"github.com/gitlawb/openclaude4/internal/chatstream"
 	"github.com/gitlawb/openclaude4/internal/session"
 	"github.com/gitlawb/openclaude4/internal/tools"
 	sdk "github.com/sashabaranov/go-openai"
@@ -42,13 +43,17 @@ type streamSDKClient struct {
 	model string
 }
 
-func (c *streamSDKClient) StreamChatWithTools(ctx context.Context, messages []sdk.ChatCompletionMessage, toolList []sdk.Tool) (*sdk.ChatCompletionStream, error) {
-	return c.inner.CreateChatCompletionStream(ctx, sdk.ChatCompletionRequest{
+func (c *streamSDKClient) StreamChatWithTools(ctx context.Context, messages []sdk.ChatCompletionMessage, toolList []sdk.Tool) (chatstream.Stream, error) {
+	s, err := c.inner.CreateChatCompletionStream(ctx, sdk.ChatCompletionRequest{
 		Model:    c.model,
 		Messages: messages,
 		Tools:    toolList,
 		Stream:   true,
 	})
+	if err != nil {
+		return nil, err
+	}
+	return s, nil
 }
 
 func (c *streamSDKClient) Model() string { return c.model }

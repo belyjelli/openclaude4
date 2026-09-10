@@ -20,6 +20,7 @@ func NewDefaultRegistry(skillCatalog *skills.Catalog) *Registry {
 	registerSpiderIfAvailable(r)
 	registerPaperCLIIfAvailable(r)
 	registerSpeedtestCLIIfAvailable(r)
+	registerClaudeWorkerIfAvailable(r)
 	r.Register(SkillsList{Cat: skillCatalog})
 	r.Register(SkillsRead{Cat: skillCatalog})
 	r.Register(GoOutline{})

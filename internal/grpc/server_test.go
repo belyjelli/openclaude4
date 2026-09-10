@@ -12,6 +12,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/gitlawb/openclaude4/internal/chatstream"
 	"github.com/gitlawb/openclaude4/internal/grpc/openclaudev4"
 	"github.com/gitlawb/openclaude4/internal/session"
 	"github.com/gitlawb/openclaude4/internal/tools"
@@ -28,13 +29,17 @@ type streamSDKClient struct {
 	model string
 }
 
-func (c *streamSDKClient) StreamChatWithTools(ctx context.Context, messages []sdk.ChatCompletionMessage, toolList []sdk.Tool) (*sdk.ChatCompletionStream, error) {
-	return c.inner.CreateChatCompletionStream(ctx, sdk.ChatCompletionRequest{
+func (c *streamSDKClient) StreamChatWithTools(ctx context.Context, messages []sdk.ChatCompletionMessage, toolList []sdk.Tool) (chatstream.Stream, error) {
+	s, err := c.inner.CreateChatCompletionStream(ctx, sdk.ChatCompletionRequest{
 		Model:    c.model,
 		Messages: messages,
 		Tools:    toolList,
 		Stream:   true,
 	})
+	if err != nil {
+		return nil, err
+	}
+	return s, nil
 }
 
 func sseBody(chunks ...sdk.ChatCompletionStreamResponse) []byte {

@@ -5,6 +5,7 @@ import (
 	"errors"
 	"strings"
 
+	"github.com/gitlawb/openclaude4/internal/chatstream"
 	"github.com/gitlawb/openclaude4/internal/config"
 	sdk "github.com/sashabaranov/go-openai"
 )
@@ -112,22 +113,32 @@ func (c *Client) ProviderKind() string {
 }
 
 // StreamChat starts a streaming chat completion (no tools).
-func (c *Client) StreamChat(ctx context.Context, messages []sdk.ChatCompletionMessage) (*sdk.ChatCompletionStream, error) {
-	return c.inner.CreateChatCompletionStream(ctx, sdk.ChatCompletionRequest{
+func (c *Client) StreamChat(ctx context.Context, messages []sdk.ChatCompletionMessage) (chatstream.Stream, error) {
+	s, err := c.inner.CreateChatCompletionStream(ctx, sdk.ChatCompletionRequest{
 		Model:    c.model,
 		Messages: messages,
 		Stream:   true,
 	})
+	if err != nil {
+		// Returned explicitly rather than as `return c.inner...` so a nil
+		// *ChatCompletionStream is not boxed into a non-nil interface value.
+		return nil, err
+	}
+	return s, nil
 }
 
 // StreamChatWithTools streams one assistant turn with function-calling enabled.
-func (c *Client) StreamChatWithTools(ctx context.Context, messages []sdk.ChatCompletionMessage, toolList []sdk.Tool) (*sdk.ChatCompletionStream, error) {
-	return c.inner.CreateChatCompletionStream(ctx, sdk.ChatCompletionRequest{
+func (c *Client) StreamChatWithTools(ctx context.Context, messages []sdk.ChatCompletionMessage, toolList []sdk.Tool) (chatstream.Stream, error) {
+	s, err := c.inner.CreateChatCompletionStream(ctx, sdk.ChatCompletionRequest{
 		Model:    c.model,
 		Messages: messages,
 		Tools:    toolList,
 		Stream:   true,
 	})
+	if err != nil {
+		return nil, err
+	}
+	return s, nil
 }
 
 // WithModel returns a shallow copy of the client using a different model id (same credentials and base URL).
