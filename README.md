@@ -44,7 +44,7 @@ export OPENROUTER_KEY=...   # or OPENROUTER_API_KEY
 
 Or keep `provider: openai` and set `OPENAI_BASE_URL=https://openrouter.ai/api/v1` with `OPENROUTER_KEY` if `OPENAI_API_KEY` is unset.
 
-**CLI:** `./openclaude version`, `./openclaude doctor`, **`./openclaude mcp list`** / **`mcp doctor`** / **`mcp add`**, **`./openclaude serve`** (gRPC `openclaude.v4.AgentService`; see [internal/grpc/README.md](./internal/grpc/README.md)), `./openclaude --help`  
+**CLI:** `./openclaude version`, `./openclaude doctor`, **`./openclaude mission run "<goal>" --done-when "<test>" --yes`** (goal-driven unattended runs with budgets, verification and resume; see [docs/MISSION.md](./docs/MISSION.md)), **`./openclaude mcp list`** / **`mcp doctor`** / **`mcp add`**, **`./openclaude serve`** (gRPC `openclaude.v4.AgentService`; see [internal/grpc/README.md](./internal/grpc/README.md)), `./openclaude --help`  
 **Flags:** `--config`, `--provider`, `--model`, `--base-url`, `--print` / `-p` (one-shot script/CI; final reply on stdout), `--tui`, `--session`, `--resume`, `--list-sessions`, `--no-session`  
 **Serve:** `--listen` or **`OPENCLAUDE_GRPC_ADDR`** (default `127.0.0.1:50051`, loopback only). The server runs Bash and the file tools with its own privileges, so a non-loopback address requires **`OPENCLAUDE_GRPC_TOKEN`** (clients send `authorization: Bearer <token>`) or the explicit `--insecure-no-auth` escape hatch.  
 **In-session:** `/help`, `/doctor`, `/model`, `/provider` (incl. wizard + provider switch), `/mcp` (list, config, doctor, add hint), `/session`, `/resume`, `/btw`, `/context`, `/copy`, `/theme` (TUI), `/skills` and `/<skill>`, `/compact`, `/clear`, `/exit` — see [docs/SLASH_COMMANDS.md](./docs/SLASH_COMMANDS.md)  

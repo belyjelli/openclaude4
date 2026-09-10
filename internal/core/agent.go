@@ -40,6 +40,16 @@ type Agent struct {
 	MaxIterations    int
 	// SuppressNextUserMessageEvent, when true, the next RunUserTurn* omits KindUserMessage and the user_prompt_submit hook (for silent retries).
 	SuppressNextUserMessageEvent bool
+	// CheckpointOnError keeps the partial turn when a stream fails or the
+	// iteration cap is hit, instead of discarding it.
+	//
+	// The default is to discard, because the interactive recovery flows re-send
+	// the same user message on retry and would otherwise duplicate it. A
+	// long-running driver wants the opposite: hours of work must survive a
+	// transient stream error, and the tools already ran, so their effects are on
+	// disk whether or not the transcript remembers. The partial turn is sealed
+	// (synthetic results for any dangling tool_calls) to keep it API-valid.
+	CheckpointOnError bool
 	// EventSubTaskDepth is stamped on every emitted [Event] (0 main thread; incremented for Task / skill-fork children).
 	EventSubTaskDepth int
 	// OnEvent receives structured kernel events (streaming text, tool calls, errors).
@@ -196,7 +206,7 @@ func (a *Agent) runUserTurnWithUserMessage(ctx context.Context, messages *[]sdk.
 		stream, err := a.Client.StreamChatWithTools(ctx, *messages, oaiTools)
 		if err != nil {
 			a.emit(Event{Kind: KindError, Message: fmt.Sprintf("stream: %v", err)})
-			*messages = (*messages)[:turnStart]
+			a.unwindTurn(messages, turnStart, "Turn interrupted by a stream error before this tool reported a result.")
 			return fmt.Errorf("stream: %w", err)
 		}
 
@@ -204,7 +214,7 @@ func (a *Agent) runUserTurnWithUserMessage(ctx context.Context, messages *[]sdk.
 		assistant, err := consumeAssistantStream(stream, a.Out, emit, modelRound, model)
 		_ = stream.Close()
 		if err != nil {
-			*messages = (*messages)[:turnStart]
+			a.unwindTurn(messages, turnStart, "Turn interrupted while the assistant response was streaming.")
 			return err
 		}
 
@@ -381,8 +391,19 @@ func (a *Agent) runUserTurnWithUserMessage(ctx context.Context, messages *[]sdk.
 	}
 
 	a.emit(Event{Kind: KindError, Message: fmt.Sprintf("agent: exceeded %d tool iterations", max)})
-	*messages = (*messages)[:turnStart]
+	a.unwindTurn(messages, turnStart, "Turn stopped at the tool iteration cap before this tool reported a result.")
 	return &IterationLimitError{MaxIterations: max}
+}
+
+// unwindTurn ends a failed turn: it discards everything added since turnStart,
+// or, when [Agent.CheckpointOnError] is set, keeps it and seals any tool_calls
+// left without results so the transcript stays valid for the next request.
+func (a *Agent) unwindTurn(messages *[]sdk.ChatCompletionMessage, turnStart int, reason string) {
+	if !a.CheckpointOnError {
+		*messages = (*messages)[:turnStart]
+		return
+	}
+	*messages = apialign.SealDanglingToolCalls(*messages, reason)
 }
 
 func toolResultMessage(toolCallID, name, result string, execErr error) sdk.ChatCompletionMessage {

@@ -15,17 +15,30 @@ Do not suggest running shell commands or using external tools unless the user ex
 
 // SideQuestion runs a single non-tool completion (does not modify the main session transcript).
 func SideQuestion(ctx context.Context, client StreamClient, question string) (string, error) {
-	if client == nil {
-		return "", errors.New("side question: no client")
-	}
 	q := strings.TrimSpace(question)
 	if q == "" {
 		return "", errors.New("usage: /btw <your question>")
 	}
-	msgs := []sdk.ChatCompletionMessage{
-		{Role: sdk.ChatMessageRoleSystem, Content: sideQuestionSystem},
-		{Role: sdk.ChatMessageRoleUser, Content: q},
+	return SideChat(ctx, client, sideQuestionSystem, q)
+}
+
+// SideChat runs one non-tool completion with the given system and user prompts,
+// leaving the main transcript untouched. Callers that need a judgement about a
+// conversation rather than a continuation of it use this, so the question is
+// asked with a clean context and costs a fraction of a full turn.
+func SideChat(ctx context.Context, client StreamClient, system, user string) (string, error) {
+	if client == nil {
+		return "", errors.New("side chat: no client")
 	}
+	if strings.TrimSpace(user) == "" {
+		return "", errors.New("side chat: empty prompt")
+	}
+	var msgs []sdk.ChatCompletionMessage
+	if strings.TrimSpace(system) != "" {
+		msgs = append(msgs, sdk.ChatCompletionMessage{Role: sdk.ChatMessageRoleSystem, Content: system})
+	}
+	msgs = append(msgs, sdk.ChatCompletionMessage{Role: sdk.ChatMessageRoleUser, Content: user})
+
 	stream, err := client.StreamChatWithTools(ctx, msgs, nil)
 	if err != nil {
 		return "", err
