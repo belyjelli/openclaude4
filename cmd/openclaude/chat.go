@@ -518,6 +518,7 @@ func runPrintTurn(
 	}
 
 	allowG, denyG := config.PermissionsFromViper()
+	toolpolicy.ReportInvalidRules(os.Stderr, allowG, denyG)
 	permEng := toolpolicy.NewEngine(allowG, denyG)
 	bashSess := bashv2.NewSession(bashv2.SessionOpts{
 		Config: config.BashV2(),

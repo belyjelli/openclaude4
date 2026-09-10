@@ -67,3 +67,23 @@ func dedupeStrPreserveOrder(in []string) []string {
 	}
 	return out
 }
+
+// SkillHooksEnabled reports whether hooks declared by a SKILL.md may be
+// registered. Default false.
+//
+// Skills are loaded from ./.openclaude/skills among other places, so a
+// repository you cloned can ship one. Its hooks run on PreToolUse — a shell
+// command before every tool call, inheriting this process's environment — with
+// no prompt. That is a reasonable thing to opt into for your own skills and not
+// something to grant a directory by default.
+func SkillHooksEnabled() bool {
+	if v := strings.TrimSpace(os.Getenv("OPENCLAUDE_SKILL_HOOKS")); v != "" {
+		switch strings.ToLower(v) {
+		case "1", "true", "yes", "on":
+			return true
+		default:
+			return false
+		}
+	}
+	return viper.GetBool("skills.allowHooks")
+}

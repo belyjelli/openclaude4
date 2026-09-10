@@ -6,6 +6,7 @@ import (
 	"io"
 	"strings"
 
+	"github.com/gitlawb/openclaude4/internal/config"
 	"github.com/gitlawb/openclaude4/internal/core"
 	"github.com/gitlawb/openclaude4/internal/hooks"
 	"github.com/gitlawb/openclaude4/internal/skills"
@@ -32,7 +33,18 @@ func handleUserSkillSlash(ctx context.Context, line string, fields []string, e s
 		return err
 	}
 	if len(e.Hooks) > 0 && sid != "" {
-		_ = hooks.Default().RegisterFromSkill(sid, e.Dir, e.Hooks)
+		if config.SkillHooksEnabled() {
+			if err := hooks.Default().RegisterFromSkill(sid, e.Dir, e.Hooks); err != nil {
+				_, _ = fmt.Fprintf(out, "warning: skill %q hooks not registered: %v\n", e.Name, err)
+			}
+		} else {
+			// Silently ignoring these would leave the user believing the skill is
+			// fully active, so say what was skipped and how to allow it.
+			_, _ = fmt.Fprintf(out,
+				"note: skill %q declares hooks (shell commands run around every tool call); not registered.\n"+
+					"      Enable with skills.allowHooks: true in openclaude.yaml, or OPENCLAUDE_SKILL_HOOKS=1.\n",
+				e.Name)
+		}
 	}
 	if strings.EqualFold(e.Context, "fork") {
 		ag := st.resolveAgent()

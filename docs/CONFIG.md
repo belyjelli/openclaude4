@@ -157,6 +157,7 @@ With `--tui`, the startup banner (ANSI or plain, per the rules above) is shown *
 | `skills.dirs` (YAML list) | Extra directories to scan for subfolders containing `SKILL.md` |
 | `OPENCLAUDE_SKILLS_DIRS` | Comma-separated skill roots (merged with config) |
 | *(defaults)* | `./.openclaude/skills` and `~/.local/share/openclaude/skills` if those directories exist |
+| `skills.allowHooks` / `OPENCLAUDE_SKILL_HOOKS` | Allow hooks declared by a `SKILL.md` to be registered. **Default off**: skills load from `./.openclaude/skills`, so a cloned repository can ship one, and its hooks would run a shell command before every tool call with no prompt. See [SECURITY.md](./SECURITY.md). |
 
 **Task sub-agent model override:**
 

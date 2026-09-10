@@ -18,6 +18,7 @@ var replSessionAuto atomic.Bool
 // chatPermissionDeps builds the merged policy engine and optional session rule store.
 func chatPermissionDeps(persist *chatPersist) (*toolpolicy.Engine, *toolpolicy.SessionStore) {
 	allowG, denyG := config.PermissionsFromViper()
+	toolpolicy.ReportInvalidRules(os.Stderr, allowG, denyG)
 	merged := append([]string(nil), allowG...)
 	var ps *toolpolicy.SessionStore
 	if persist != nil && persist.store != nil && persist.store.Dir != "" && persist.store.ID != "" {

@@ -10,6 +10,11 @@ import (
 	"runtime"
 	"strings"
 	"sync"
+	"time"
+
+	"github.com/gitlawb/openclaude4/internal/bashv2/parse"
+	"github.com/gitlawb/openclaude4/internal/bashv2/validate"
+	"github.com/gitlawb/openclaude4/internal/procgroup"
 )
 
 // SkillHookEvent names align with common v3 skill hook keys (subset).
@@ -139,7 +144,17 @@ func (r *Registry) Dispatch(ctx context.Context, sessionID string, ev SkillHookE
 	return nil
 }
 
+// HookTimeout bounds one hook command. Hooks run inline on the tool path, so a
+// hook that hangs would stall the agent for the rest of the turn.
+const HookTimeout = 30 * time.Second
+
 func runCommandHook(ctx context.Context, h commandHook, skillRoot string, stdinJSON []byte) error {
+	if err := validateHookCommand(h.command); err != nil {
+		return err
+	}
+	ctx, cancel := context.WithTimeout(ctx, HookTimeout)
+	defer cancel()
+
 	cwd := skillRoot
 	if cwd == "" {
 		cwd = "."
@@ -161,9 +176,31 @@ func runCommandHook(ctx context.Context, h commandHook, skillRoot string, stdinJ
 	if len(stdinJSON) > 0 {
 		cmd.Stdin = strings.NewReader(string(stdinJSON))
 	}
+	// A hook that backgrounds something would otherwise hold the output pipe
+	// open past its own exit and block the turn (see internal/procgroup).
+	procgroup.Configure(cmd, procgroup.DefaultWaitDelay)
+
 	out, err := cmd.CombinedOutput()
 	if err != nil {
 		return fmt.Errorf("skill hook: %w: %s", err, strings.TrimSpace(string(out)))
+	}
+	return nil
+}
+
+// validateHookCommand runs the same static checks as the Bash tool. Hooks are
+// never prompted for — they fire on the tool path — so this is the only check
+// standing between a hook command and a shell.
+func validateHookCommand(command string) error {
+	command = strings.TrimSpace(command)
+	if command == "" {
+		return fmt.Errorf("hook: empty command")
+	}
+	units, err := parse.SplitUnits(command)
+	if err != nil {
+		return fmt.Errorf("hook: %w", err)
+	}
+	if verdict, id, reason := validate.Chain(validate.DefaultChain(), units); verdict == validate.Fail {
+		return fmt.Errorf("hook rejected (%s): %s", id, reason)
 	}
 	return nil
 }

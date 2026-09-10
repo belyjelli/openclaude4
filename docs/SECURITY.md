@@ -18,11 +18,22 @@ File tools (`FileRead`, `FileWrite`, `FileEdit`) and directory-scoped tools (`Gr
 
 **Policy rules (`permissions.allow` / `permissions.deny` in config):** OpenClaude v4 evaluates these v3-style strings before showing a prompt. **Deny** rules take precedence over **allow**. Examples: `Bash(git:*)`, `FileWrite(docs/*)`, whole-tool `Task`, or an MCP OpenAI tool name such as `mcp_github__create_pull_request`. See [CONFIG.md](./CONFIG.md).
 
+How rules match (`internal/toolpolicy`):
+
+- A **`Bash(prefix:*)` allow rule must hold for every part of the command** — each `;`, `&&`, `||` unit and each pipeline stage. `Bash(git:*)` allows `git status && git diff` but **not** `git status && rm -rf ~`. A command containing a substitution (`$(…)`, backticks) is never auto-approved, because its contents run but cannot be checked by matching text.
+- A **`Bash(...)` deny rule matches if *any* part matches** — the mirror of the allow rule.
+- A `Bash(...)` rule with no wildcard matches the **whole command** exactly.
+- **Deny rules are not a containment boundary.** They match on text, so they stop honest mistakes and known-bad shapes, not a determined attempt at evasion (`$(echo rm) -rf`). Containment comes from the workspace boundary and the validation chain, with *ask* as the default for anything not explicitly allowed.
+- File rules normalize the path before comparing, so `.env`, `./.env` and `sub/../.env` are the same file to a rule. A rule cannot reconcile an **absolute** path against a **relative** rule (the workspace root is not known at match time) — prefer relative rules.
+- Rule names are case-insensitive and tolerate a space before `(`. A rule that can never match — a malformed one, or an argument form for a tool with no argument matcher such as `Grep(x)` — is **reported as a warning at startup** rather than silently ignored. At match time such rules fail closed: they never grant, and a deny falls back to covering the whole tool.
+
 **Session-local rules:** When session persistence is enabled, extra allow lines the user adds from the TUI or REPL are appended to `<session_id>_permissions.local.yaml` next to the session JSON under your session directory (same parent dir as the transcript file). They are merged on startup with global `permissions.allow`.
 
 Shell commands run with a **timeout** and workspace-oriented working directory; they are still **full shell** invocations—users should not auto-approve in untrusted environments.
 
 **Bash timeouts (`internal/tools/bash.go`):** default **120 seconds** per invocation; the model may pass `timeout_seconds` (capped by `bashv2.maxTimeoutSeconds`, **600** by default). The timer is a `context.WithTimeout` inside `bashv2.Session.Execute`. There is **no** extra OpenClaude rate limit on how often `Bash` may run; only the per-call timeout and the agent iteration cap below apply.
+
+**Skill-declared hooks:** a `SKILL.md` may declare `hooks` that run shell commands on `UserPromptSubmit` / `PreToolUse` / `PostToolUse`. Because skills load from `./.openclaude/skills`, a repository you cloned can ship one, and its hooks would run before every tool call with this process's environment and no prompt. They are therefore **not registered unless you opt in** with `skills.allowHooks: true` or `OPENCLAUDE_SKILL_HOOKS=1`; the skill still runs, and a note says which hooks were skipped. When enabled, hook commands go through the same static validation chain as the `Bash` tool, are bounded by a **30 second** timeout, and are killed as a process group so a hook cannot leave work running behind it.
 
 **Skill shell snippets:** the ``` ```! ``` blocks and ``` !`cmd` ``` spans in a `SKILL.md` body run through the **same** `bashv2` gate as the `Bash` tool (validation chain, workspace confinement, timeout, permission policy). A snippet whose gate outcome is *ask* is refused rather than run, because the slash-command expansion path has no permission prompt. Note that skill arguments are substituted **before** the snippet runs, so a skill that interpolates `$ARGUMENTS` into a shell span passes user text to the shell.
 

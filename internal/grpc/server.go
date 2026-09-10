@@ -437,6 +437,7 @@ type permGate struct {
 
 func grpcPermissionEngine(st *session.Store, sessionPersisted bool) (*toolpolicy.Engine, *toolpolicy.SessionStore) {
 	allowG, denyG := config.PermissionsFromViper()
+	toolpolicy.ReportInvalidRules(os.Stderr, allowG, denyG)
 	merged := append([]string(nil), allowG...)
 	var ps *toolpolicy.SessionStore
 	if sessionPersisted && st != nil && st.Dir != "" && st.ID != "" {

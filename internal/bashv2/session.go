@@ -22,6 +22,7 @@ import (
 	"github.com/gitlawb/openclaude4/internal/bashv2/snapshot"
 	"github.com/gitlawb/openclaude4/internal/bashv2/validate"
 	"github.com/gitlawb/openclaude4/internal/fsguard"
+	"github.com/gitlawb/openclaude4/internal/procgroup"
 )
 
 // PolicyHook evaluates allow/deny rules for a tool (typically "Bash"). When decided is false,
@@ -313,14 +314,12 @@ func (s *Session) prepareRunnerCommand(ctx context.Context, runnerPath, cwd, wor
 	return cmd, nil
 }
 
-// processWaitDelay bounds how long Wait blocks on output pipes still held by
-// grandchildren after the command itself has been killed.
-const processWaitDelay = 2 * time.Second
-
 func configureCmd(cmd *exec.Cmd, cwd string, env []string) {
 	cmd.Dir = cwd
 	cmd.Env = env
-	configureProcessGroup(cmd)
+	// Without this a timeout kills the shell but not what the shell started,
+	// and Wait blocks on the pipe the survivor still holds.
+	procgroup.Configure(cmd, procgroup.DefaultWaitDelay)
 }
 
 func linuxBwrapCommand(ctx context.Context, bwrapPath, runnerPath, cwd, workspace string, env []string) (*exec.Cmd, error) {
